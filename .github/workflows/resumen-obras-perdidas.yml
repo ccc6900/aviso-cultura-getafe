@@ -23,6 +23,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Instalar dependencias
+        run: pip install requests
+
       - name: Enviar un único resumen a cada destinatario
         env:
           SUPABASE_URL: https://yecsgrriuorqjnpldvyo.supabase.co
