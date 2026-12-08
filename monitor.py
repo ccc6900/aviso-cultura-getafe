@@ -87,8 +87,11 @@ def event_candidates(html, page_url):
             container = container.parent
 
         if not best_url:
-            # If there is no detail/ticket link nearby, use the page URL as a safe fallback.
-            best_url = page_url
+            # Si no hay enlace de ficha, dar a cada evento un identificador estable.
+            # Usar solo page_url hacía que todos los títulos de esa página compartieran
+            # la misma URL y el bloque de deduplicación eliminara casi todos.
+            title_id = hashlib.sha256(title.lower().encode("utf-8")).hexdigest()[:12]
+            best_url = f"{page_url.rstrip('/')}#evento-{title_id}"
 
         # Keep a short context (often contains date, venue, price and availability).
         context = context[:1200]
@@ -107,7 +110,10 @@ def event_candidates(html, page_url):
     def normalized_event_url(value):
         parsed = urlparse(value)
         path = parsed.path.rstrip("/")
-        return f"{parsed.netloc.lower()}{path}"
+        # Conservar el ancla sintética de eventos sin enlace propio para no
+        # fusionarlos entre sí; ignorar fragmentos normales de enlaces reales.
+        fragment = parsed.fragment if parsed.fragment.startswith("evento-") else ""
+        return f"{parsed.netloc.lower()}{path}#{fragment}"
 
     def title_score(value):
         stripped = value.strip().strip('"“”\'‘’')
@@ -280,20 +286,15 @@ def main():
                 ], prefer="resolution=ignore-duplicates,return=minimal")
             continue
 
-        # La primera versión solo leía una parte de la web. Si el historial
-        # es claramente incompleto, completar la referencia actual sin avisar
-        # de eventos antiguos que simplemente estaban en páginas no leídas.
-        if len(new_events) >= max(5, len(events) // 2) and (len(known_rows) < len(events) or len(new_events) >= len(events) // 2):
+        # No descartar en silencio una tanda grande de novedades.
+        # La versión anterior convertía automáticamente muchos eventos no vistos
+        # en referencia, sin avisar; precisamente así se perdían obras nuevas.
+        if new_events:
             print(
-                f"[REFERENCIA] {nombre}: el historial tenía {len(known_rows)} elementos "
-                f"y ahora se ven {len(events)}. Guardando {len(new_events)} elementos "
-                "como referencia actualizada, sin enviar avisos para evitar falsos positivos."
+                f"[NOVEDADES] {nombre}: {len(new_events)} elementos no registrados "
+                f"(historial: {len(known_rows)}; cartelera: {len(events)}). "
+                "Se enviarán avisos individuales."
             )
-            supabase_post("alertas_enviadas", [
-                {"web_id": web_id, "huella": e["huella"], "titulo": e["titulo"], "url": e["url"]}
-                for e in new_events
-            ], prefer="resolution=ignore-duplicates,return=minimal")
-            continue
 
         for event in new_events:
             body = (
