@@ -14,7 +14,7 @@ headers = {
     "Content-Type": "application/json",
 }
 
-# Obras que quedaron registradas en noviembre sin que se enviaran sus avisos.
+# Ejecución única de recuperación de avisos perdidos.\n# Obras que quedaron registradas en noviembre sin que se enviaran sus avisos.
 OBRAS = [
     ("MAGO CLIFF", "https://culturagetafe.sacatuentrada.es/es/entradas/mago-cliff"),
     ("RULO", "https://culturagetafe.sacatuentrada.es/es/entradas/rulo"),
