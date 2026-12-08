@@ -1,6 +1,9 @@
 name: Vigilar páginas de entradas
 
 on:
+  push:
+    branches:
+      - main
   schedule:
     - cron: "2,17,32,47 * * * *"
   workflow_dispatch:
